@@ -182,12 +182,17 @@ while ($http.IsListening) {
     elseif ($ruta -eq '/quitar' -and $ctx.Request.HttpMethod -eq 'POST') {
       $d = (Cuerpo $ctx) | ConvertFrom-Json
       $n = [IO.Path]::GetFileName([string]$d.nombre)
-      $pap = Join-Path $out '_papelera'
-      New-Item -ItemType Directory -Force -Path $pap | Out-Null
       $v = Join-Path $out $n
       $mp = [IO.Path]::ChangeExtension($v, 'meta.json')
-      if (Test-Path -LiteralPath $v) { Move-Item -LiteralPath $v -Destination $pap -Force }
-      if (Test-Path -LiteralPath $mp) { Move-Item -LiteralPath $mp -Destination $pap -Force }
+      if (Test-Path -LiteralPath $v) { Remove-Item -LiteralPath $v -Force }
+      if (Test-Path -LiteralPath $mp) {
+        if ($d.todo -eq $true) { Remove-Item -LiteralPath $mp -Force }
+        else {
+          $reg = Join-Path $out '_registro'
+          New-Item -ItemType Directory -Force -Path $reg | Out-Null
+          Move-Item -LiteralPath $mp -Destination $reg -Force
+        }
+      }
       Json $ctx @{ ok = $true }
     }
     elseif ($ruta.StartsWith('/v/')) {
