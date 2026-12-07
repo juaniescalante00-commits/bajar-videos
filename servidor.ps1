@@ -179,6 +179,17 @@ while ($http.IsListening) {
       (ConvertTo-Json -InputObject $m) | Set-Content -LiteralPath $mp -Encoding UTF8
       Json $ctx @{ ok = $true }
     }
+    elseif ($ruta -eq '/quitar' -and $ctx.Request.HttpMethod -eq 'POST') {
+      $d = (Cuerpo $ctx) | ConvertFrom-Json
+      $n = [IO.Path]::GetFileName([string]$d.nombre)
+      $pap = Join-Path $out '_papelera'
+      New-Item -ItemType Directory -Force -Path $pap | Out-Null
+      $v = Join-Path $out $n
+      $mp = [IO.Path]::ChangeExtension($v, 'meta.json')
+      if (Test-Path -LiteralPath $v) { Move-Item -LiteralPath $v -Destination $pap -Force }
+      if (Test-Path -LiteralPath $mp) { Move-Item -LiteralPath $mp -Destination $pap -Force }
+      Json $ctx @{ ok = $true }
+    }
     elseif ($ruta.StartsWith('/v/')) {
       $n = [IO.Path]::GetFileName([Uri]::UnescapeDataString($ruta.Substring(3)))
       $p = Join-Path $out $n
