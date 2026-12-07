@@ -45,7 +45,7 @@ h2{font-size:13px;color:var(--mut);margin:26px 2px 10px;font-weight:700;text-tra
 .v .in{padding:8px 10px;font-size:12px}
 .v .ti{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v .me{color:var(--mut);display:flex;justify-content:space-between;margin-top:2px}
-.v .del{width:100%;margin-top:6px;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;text-align:left;padding:2px 0}.v .del.sure{color:var(--er);font-weight:700}
+.v .del{width:100%;margin-top:6px;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;text-align:left;padding:2px 0}.v .cfb{display:flex;flex-direction:column;gap:4px;margin-top:6px}.v .cf{border:1px solid var(--bd);background:none;color:var(--tx);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer;text-align:left}.v .cf.sure{color:var(--er);border-color:var(--er);font-weight:700}
 .v select{width:100%;margin-top:6px;border:1px solid var(--bd);border-radius:8px;padding:4px;background:transparent;color:inherit;font:inherit;font-size:12px}
 .vacio{color:var(--mut);font-size:13px}
 </style>
@@ -108,7 +108,7 @@ async function cargar(){
 }
 function pintarLista(){
   const a=todos.filter(f=>filtro==='Todos'||(f.etiqueta||'Otro')===filtro);
-  $('lista').innerHTML=a.length?a.map(f=>`<div class="v"><video src="/v/${encodeURIComponent(f.nombre)}#t=0.1" controls preload="metadata"></video><div class="in"><div class="ti">${esc(f.titulo||f.nombre)}</div><div class="me"><span>${esc(f.fecha)}</span><span>${esc(f.mb)} MB</span></div><select data-n="${esc(f.nombre)}">${ETIQ.map(e=>`<option ${e===(f.etiqueta||'Otro')?'selected':''}>${e}</option>`).join('')}</select><button class="del" data-n="${esc(f.nombre)}">Quitar</button></div></div>`).join(''):'<p class="vacio">Acá van a aparecer.</p>';
+  $('lista').innerHTML=a.length?a.map(f=>`<div class="v"><video src="/v/${encodeURIComponent(f.nombre)}#t=0.1" controls preload="metadata"></video><div class="in"><div class="ti">${esc(f.titulo||f.nombre)}</div><div class="me"><span>${esc(f.fecha)}</span><span>${esc(f.mb)} MB</span></div><select data-n="${esc(f.nombre)}">${ETIQ.map(e=>`<option ${e===(f.etiqueta||'Otro')?'selected':''}>${e}</option>`).join('')}</select><button class="del" data-n="${esc(f.nombre)}">Borrar</button></div></div>`).join(''):'<p class="vacio">Acá van a aparecer.</p>';
   $('lista').querySelectorAll('select').forEach(s=>s.onchange=async()=>{
     await fetch('/etiqueta',{method:'POST',body:JSON.stringify({nombre:s.dataset.n,etiqueta:s.value})});cargar();
   });
@@ -144,9 +144,17 @@ $('go').onclick=async()=>{
   $('go').disabled=false;
 };
 $('lista').addEventListener('click',async e=>{
-  const b=e.target.closest('.del');if(!b)return;
-  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Toc\u00e1 de nuevo para quitar';setTimeout(()=>{b.classList.remove('sure');b.textContent='Quitar';},4000);return;}
-  await fetch('/quitar',{method:'POST',body:JSON.stringify({nombre:b.dataset.n})});cargar();
+  const b=e.target.closest('.del'),c=e.target.closest('.cf');
+  if(b){
+    const n=b.dataset.n;
+    b.outerHTML='<div class="cfb" data-n="'+esc(n)+'"><button class="cf sure" data-todo="0">Borrar video (queda el texto)</button><button class="cf sure" data-todo="1">Borrar todo</button><button class="cf" data-todo="x">Cancelar</button></div>';
+    return;
+  }
+  if(c){
+    const n=c.parentElement.dataset.n,t=c.dataset.todo;
+    if(t==='x'){pintarLista();return;}
+    await fetch('/quitar',{method:'POST',body:JSON.stringify({nombre:n,todo:t==='1'})});cargar();
+  }
 });
 $('carpeta').onclick=()=>fetch('/abrir');
 pintarTags();pintarFiltros();cargar();
